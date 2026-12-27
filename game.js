@@ -5,6 +5,42 @@ var started = false;
 var level = 0;
 var awaitingNextLevel = false;
 
+var audioUnlocked = false;
+var sounds = {};
+["red", "blue", "green", "yellow", "wrong"].forEach(function(name) {
+  var audio = new Audio("sounds/" + name + ".mp3");
+  audio.preload = "auto";
+  sounds[name] = audio;
+});
+
+function unlockOtherSounds(skipName) {
+  if (audioUnlocked) {
+    return;
+  }
+  audioUnlocked = true;
+  Object.keys(sounds).forEach(function(name) {
+    if (name === skipName) {
+      return;
+    }
+    var audio = sounds[name];
+    audio.muted = true;
+    var p = audio.play();
+    if (p && typeof p.then === "function") {
+      p.then(function() {
+        audio.pause();
+        audio.currentTime = 0;
+        audio.muted = false;
+      }).catch(function() {
+        audio.muted = false;
+      });
+    } else {
+      audio.pause();
+      audio.currentTime = 0;
+      audio.muted = false;
+    }
+  });
+}
+
 function startGame() {
   if (started) {
     return;
@@ -13,7 +49,8 @@ function startGame() {
   awaitingNextLevel = false;
   $("#start-btn").addClass("is-hidden").prop("disabled", true);
   $("#level-title").text("Level " + level);
-  nextSequence();
+  var firstColor = nextSequence();
+  unlockOtherSounds(firstColor);
 }
 
 $("#start-btn").on("click", function() {
@@ -82,6 +119,7 @@ function nextSequence() {
   // slower flash animation using opacity so grid layout never shifts
   $("#" + randomChosenColour).stop(true, true).fadeTo(600, 0.15).fadeTo(600, 1);
   playSound(randomChosenColour);
+  return randomChosenColour;
 }
 
 function animatePress(currentColor) {
@@ -93,8 +131,18 @@ function animatePress(currentColor) {
 }
 
 function playSound(name) {
-  var audio = new Audio("sounds/" + name + ".mp3");
-  audio.play();
+  var audio = sounds[name];
+  if (!audio) {
+    return;
+  }
+  audio.muted = false;
+  audio.currentTime = 0;
+  var playPromise = audio.play();
+  if (playPromise && typeof playPromise.catch === "function") {
+    playPromise.catch(function() {
+      // Ignore autoplay errors before user gesture
+    });
+  }
 }
 
 function startOver() {
