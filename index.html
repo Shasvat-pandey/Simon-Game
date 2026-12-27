@@ -2,24 +2,24 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Simon Game</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Press+Start+2P">
 </head>
 <body>
-  <h1 id="level-title">Press Any Key to Start</h1>
+  <main class="game">
+    <h1 id="level-title" aria-live="polite">Press a Key or Tap Start</h1>
 
-  <div class="container">
-    <div class="row">
-      <div id="green" class="btn green"></div>
-      <div id="red" class="btn red"></div>
+    <button id="start-btn" class="start-btn" type="button">Start</button>
+
+    <div class="board" role="group" aria-label="Simon color pads">
+      <button id="green" class="btn green" type="button" aria-label="Green pad"></button>
+      <button id="red" class="btn red" type="button" aria-label="Red pad"></button>
+      <button id="yellow" class="btn yellow" type="button" aria-label="Yellow pad"></button>
+      <button id="blue" class="btn blue" type="button" aria-label="Blue pad"></button>
     </div>
-    <div class="row">
-      <div id="yellow" class="btn yellow"></div>
-      <div id="blue" class="btn blue"></div>
-    </div>
-  </div>
+  </main>
 
   <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
   <script src="game.js" charset="UTF-8"></script>
