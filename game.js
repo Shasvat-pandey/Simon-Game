@@ -1,11 +1,20 @@
 var buttonColours = ["red", "blue", "green", "yellow"];
+var keyMap = {
+  q: "green",
+  w: "red",
+  a: "yellow",
+  s: "blue"
+};
+
 var BEST_SCORE_KEY = "simon-best-score";
+var MUTED_KEY = "simon-muted";
 
 var gamePattern = [];
 var userClickedPattern = [];
 var started = false;
 var level = 0;
 var bestScore = loadBestScore();
+var isMuted = loadMuted();
 var isPlayingSequence = false;
 var awaitingNextLevel = false;
 var isNewBest = false;
@@ -20,6 +29,7 @@ var sounds = {};
 });
 
 updateHud();
+updateMuteButton();
 
 function loadBestScore() {
   try {
@@ -35,6 +45,22 @@ function saveBestScore(value) {
     localStorage.setItem(BEST_SCORE_KEY, String(value));
   } catch (e) {
     // Ignore storage errors (e.g., private browsing)
+  }
+}
+
+function loadMuted() {
+  try {
+    return localStorage.getItem(MUTED_KEY) === "true";
+  } catch (e) {
+    return false;
+  }
+}
+
+function saveMuted(value) {
+  try {
+    localStorage.setItem(MUTED_KEY, String(value));
+  } catch (e) {
+    // Ignore storage errors
   }
 }
 
@@ -54,6 +80,23 @@ function clearAllTimers() {
 function updateHud() {
   $("#level-value").text(level);
   $("#best-value").text(bestScore);
+}
+
+function updateMuteButton() {
+  $("#mute-btn")
+    .text(isMuted ? "Sound: Off" : "Sound: On")
+    .attr("aria-pressed", String(isMuted))
+    .attr("aria-label", isMuted ? "Unmute sound" : "Mute sound");
+}
+
+function vibrate(pattern) {
+  if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+    try {
+      navigator.vibrate(pattern);
+    } catch (e) {
+      // Ignore vibration errors
+    }
+  }
 }
 
 function unlockOtherSounds(skipName) {
@@ -109,17 +152,23 @@ function startGame() {
   isNewBest = false;
   $("#start-btn").addClass("is-hidden").prop("disabled", true);
   var firstColor = nextSequence();
-  unlockOtherSounds(firstColor);
+  unlockOtherSounds(isMuted ? null : firstColor);
 }
 
 $("#start-btn").on("click", function() {
   startGame();
 });
 
-$(document).on("keydown", function(event) {
-  if (started) {
-    return;
+$("#mute-btn").on("click", function() {
+  isMuted = !isMuted;
+  saveMuted(isMuted);
+  updateMuteButton();
+  if (!isMuted && !audioUnlocked) {
+    unlockOtherSounds(null);
   }
+});
+
+$(document).on("keydown", function(event) {
   var ignoredKeys = ["Tab", "Shift", "Control", "Alt", "Meta", "CapsLock", "Escape"];
   if (ignoredKeys.indexOf(event.key) !== -1) {
     return;
@@ -127,11 +176,21 @@ $(document).on("keydown", function(event) {
   if (event.ctrlKey || event.altKey || event.metaKey || event.repeat) {
     return;
   }
-  // Let native button activation handle Enter/Space on focused buttons
-  if ($(event.target).is("button") && (event.key === "Enter" || event.key === " ")) {
+
+  if (!started) {
+    // Let native button activation handle Enter/Space on focused buttons
+    if ($(event.target).is("button") && (event.key === "Enter" || event.key === " ")) {
+      return;
+    }
+    startGame();
     return;
   }
-  startGame();
+
+  var mappedColor = keyMap[event.key.toLowerCase()];
+  if (mappedColor) {
+    event.preventDefault();
+    handlePadInput(mappedColor);
+  }
 });
 
 $(".btn").on("click", function() {
@@ -146,6 +205,7 @@ function handlePadInput(userChosenColour) {
 
   playSound(userChosenColour);
   animatePress(userChosenColour);
+  vibrate(25);
   checkAnswer(userClickedPattern.length - 1);
 }
 
@@ -169,6 +229,7 @@ function checkAnswer(currentLevel) {
     clearAllTimers();
     $(".btn").removeClass("is-flashing pressed");
     playSound("wrong");
+    vibrate([80, 40, 80]);
     $("body").addClass("game-over");
     if (isNewBest) {
       $("#level-title").text("New Best: " + bestScore + "!").addClass("new-best");
@@ -239,6 +300,9 @@ function animatePress(currentColor) {
 }
 
 function playSound(name) {
+  if (isMuted) {
+    return;
+  }
   var audio = sounds[name];
   if (!audio) {
     return;
