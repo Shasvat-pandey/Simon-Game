@@ -27,16 +27,62 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: clamp(1rem, 3dvh, 2rem);
+  gap: clamp(0.85rem, 2.5dvh, 1.6rem);
 }
 
 #level-title {
   margin: 0;
   font-family: 'Press Start 2P', cursive;
-  font-size: clamp(1.1rem, 0.85rem + 2vw, 2.2rem);
+  font-size: clamp(1.05rem, 0.85rem + 1.8vw, 2rem);
   line-height: 1.5;
   color: #FEF2BF;
   text-wrap: balance;
+}
+
+#level-title.new-best {
+  color: #FFE066;
+}
+
+.hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem 1.2rem;
+  font-family: 'Press Start 2P', cursive;
+  font-size: clamp(0.65rem, 0.55rem + 0.35vw, 0.8rem);
+}
+
+.hud-stat {
+  margin: 0;
+  color: #FEF2BF;
+}
+
+.hud-btn {
+  font-family: inherit;
+  font-size: inherit;
+  color: #FEF2BF;
+  background-color: transparent;
+  border: 2px solid #FEF2BF;
+  border-radius: 8px;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  padding: 0.5rem 0.9rem;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background-color 120ms ease-out, color 120ms ease-out, transform 120ms ease-out;
+}
+
+.hud-btn[aria-pressed="true"] {
+  opacity: 0.7;
+  border-style: dashed;
+}
+
+.hud-btn:active {
+  transform: scale(0.96);
 }
 
 .start-btn {
@@ -70,13 +116,16 @@ body {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: clamp(0.9rem, 3.5vw, 2rem);
-  width: min(88vw, 440px, 52dvh);
+  width: min(88vw, 420px, 48dvh);
 }
 
 .btn {
+  position: relative;
   appearance: none;
   padding: 0;
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
   min-inline-size: 44px;
   min-block-size: 44px;
@@ -88,12 +137,40 @@ body {
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   -webkit-user-select: none;
-  transition: transform 100ms ease-out, box-shadow 100ms ease-out;
+  transition: transform 100ms ease-out, box-shadow 100ms ease-out, opacity 120ms ease-out, border-color 120ms ease-out;
+}
+
+.pad-icon {
+  width: clamp(28px, 8vw, 52px);
+  height: clamp(28px, 8vw, 52px);
+  pointer-events: none;
+  opacity: 0.88;
+}
+
+.pad-key {
+  position: absolute;
+  bottom: clamp(6px, 1.5vw, 12px);
+  right: clamp(8px, 1.8vw, 14px);
+  font-family: 'Press Start 2P', cursive;
+  font-size: clamp(0.55rem, 0.45rem + 0.3vw, 0.7rem);
+  pointer-events: none;
+  opacity: 0.8;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .pad-key {
+    display: none;
+  }
 }
 
 @media (hover: hover) {
   .start-btn:hover {
     box-shadow: 0 0 16px rgba(254, 242, 191, 0.5);
+  }
+
+  .hud-btn:hover {
+    background-color: #FEF2BF;
+    color: #011F3F;
   }
 
   .btn:hover {
@@ -102,7 +179,8 @@ body {
 }
 
 .btn:focus-visible,
-.start-btn:focus-visible {
+.start-btn:focus-visible,
+.hud-btn:focus-visible {
   outline: 3px solid #FEF2BF;
   outline-offset: 4px;
 }
@@ -128,6 +206,26 @@ body {
   background-color: yellow;
 }
 
+.green .pad-icon,
+.red .pad-icon,
+.blue .pad-icon,
+.green .pad-key,
+.red .pad-key,
+.blue .pad-key {
+  color: #ffffff;
+}
+
+.yellow .pad-icon,
+.yellow .pad-key {
+  color: #111111;
+}
+
+.btn.is-flashing {
+  opacity: 0.25;
+  border-color: #FEF2BF;
+  box-shadow: 0 0 28px 6px rgba(255, 255, 255, 0.9);
+}
+
 .pressed {
   box-shadow: 0 0 20px white;
   background-color: grey;
@@ -136,32 +234,50 @@ body {
 
 @media (max-height: 520px) and (orientation: landscape) {
   .game {
-    gap: 0.75rem;
+    gap: 0.55rem;
   }
 
   #level-title {
-    font-size: clamp(0.95rem, 0.75rem + 1.5vw, 1.35rem);
+    font-size: clamp(0.85rem, 0.7rem + 1.2vw, 1.2rem);
+  }
+
+  .hud {
+    gap: 0.45rem 0.9rem;
+    font-size: 0.6rem;
+  }
+
+  .hud-btn {
+    min-block-size: 44px;
+    padding: 0.35rem 0.75rem;
   }
 
   .start-btn {
     min-block-size: 44px;
-    padding: 0.5rem 1.1rem;
+    padding: 0.45rem 1rem;
   }
 
   .board {
-    width: min(46dvh, 300px);
-    gap: 0.75rem;
+    width: min(44dvh, 280px);
+    gap: 0.65rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .btn,
-  .start-btn {
+  .start-btn,
+  .hud-btn {
     transition: none;
   }
 
+  .btn.is-flashing {
+    opacity: 1;
+    border-color: #FEF2BF;
+    box-shadow: 0 0 0 6px #ffffff;
+  }
+
   .pressed,
-  .start-btn:active {
+  .start-btn:active,
+  .hud-btn:active {
     transform: none;
   }
 }
